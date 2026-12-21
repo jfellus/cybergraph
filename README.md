@@ -1,6 +1,11 @@
 # Cyber Assets Graph
 
+
 A Vue 3 + Canvas application for visualizing cyber assets and offensive lateral-movement paths.
+
+See https://jfellus.github.io/cybergraph/
+
+![screenshot](screenshot.png)
 
 ## Run locally
 
