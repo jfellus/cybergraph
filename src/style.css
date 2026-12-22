@@ -11,8 +11,14 @@ button { font: inherit; }
 .eyebrow { margin: 0 0 7px; color: #718096; font-size: 11px; font-weight: 700; letter-spacing: .14em; }
 h1, h2 { margin: 0; color: #f8fafc; }
 h1 { font-size: clamp(24px, 3vw, 36px); }
-.legend { display: flex; gap: 18px; color: #94a3b8; font-size: 12px; }
-.legend span { display: flex; align-items: center; gap: 7px; }
+.legend { position: absolute; z-index: 2; right: 18px; bottom: 76px; display: flex; flex-direction: column; gap: 7px; max-width: 180px; max-height: 140px; padding: 10px 12px; overflow-y: auto; border: 1px solid #3a4552; border-radius: 8px; color: #cbd5e1; background: #141d27e8; box-shadow: 0 8px 20px #0006; font-size: 12px; }
+.legend span { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.scenario-controls { display: flex; align-items: end; gap: 8px; margin-left: auto; }
+.scenario-controls label { display: grid; gap: 5px; }
+.scenario-controls select, .scenario-controls button { min-height: 34px; padding: 7px 10px; border: 1px solid #3a4552; border-radius: 6px; color: #cbd5e1; background: #1d2631; }
+.scenario-controls select { max-width: 220px; }
+.scenario-controls button { cursor: pointer; }
+.scenario-controls button:hover { border-color: #38bdf8; }
 .dot { width: 8px; height: 8px; border-radius: 50%; }
 .dot-normal { background: #38bdf8; }.dot-warning { background: #4ade80; }.dot-critical { background: #ec1c69; }
 .workspace { position: relative; max-width: 1500px; height: calc(100vh - 140px); min-height: 560px; margin: 0 auto; }
@@ -48,6 +54,7 @@ h1 { font-size: clamp(24px, 3vw, 36px); }
 }
 .node-icon-svg { overflow: visible; }
 .node-icon-svg svg { display: block; overflow: visible; }
+.node-text { fill: #cbd5e1; font: 500 9px Inter, ui-sans-serif, system-ui, sans-serif; }
 .node-decorator-svg {
   cursor: pointer;
   outline: none;
@@ -67,6 +74,13 @@ h1 { font-size: clamp(24px, 3vw, 36px); }
 .tooltip { position: absolute; z-index: 3; pointer-events: none; min-width: 145px; padding: 8px 10px; border: 1px solid #3a4552; border-radius: 6px; background: #111923ee; box-shadow: 0 8px 20px #0006; }
 .tooltip strong, .tooltip small { display: block; }.tooltip strong { color: #f8fafc; font-size: 12px; }.tooltip small { margin-top: 3px; color: #94a3b8; font-size: 10px; text-transform: capitalize; }
 .details-panel { position: absolute; z-index: 2; top: 18px; right: 18px; width: 230px; padding: 20px; border: 1px solid #3a4552; border-radius: 10px; background: #141d27f2; box-shadow: 0 12px 35px #0008; }
+.timeline-panel { position: absolute; z-index: 2; left: 18px; right: 18px; bottom: 18px; padding: 12px 14px; border: 1px solid #3a4552; border-radius: 8px; background: #141d27e8; }
+.timeline-heading { display: flex; justify-content: space-between; color: #cbd5e1; font-size: 12px; }
+.timeline-heading strong { color: #38bdf8; }
+.timeline-track { height: 5px; margin: 9px 0 7px; overflow: hidden; border-radius: 5px; background: #293442; }
+.timeline-progress { height: 100%; border-radius: inherit; background: #38bdf8; transition: width .25s ease; }
+.timeline-panel small { color: #94a3b8; font-size: 11px; }
 .close-button { position: absolute; top: 10px; right: 12px; border: 0; color: #94a3b8; background: none; font-size: 22px; cursor: pointer; }
 .details-panel h2 { margin-bottom: 20px; font-size: 18px; }.details-panel dl { margin: 0; }.details-panel dl div { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-top: 1px solid #293442; font-size: 12px; }.details-panel dt { color: #718096; }.details-panel dd { margin: 0; color: #cbd5e1; text-align: right; }.capitalize { text-transform: capitalize; }
-@media (max-width: 700px) { .app-shell { padding: 16px; }.topbar { align-items: start; flex-direction: column; }.legend { flex-wrap: wrap; }.workspace { height: calc(100vh - 180px); min-height: 480px; } }
+@media (max-width: 900px) { .topbar { align-items: start; flex-wrap: wrap; }.scenario-controls { margin-left: 0; } }
+@media (max-width: 700px) { .app-shell { padding: 16px; }.topbar { flex-direction: column; }.legend { right: 10px; bottom: 70px; max-width: 150px; }.workspace { height: calc(100vh - 180px); min-height: 480px; } }

@@ -22,7 +22,13 @@ import {
 import { siApple, siLinux } from 'simple-icons'
 
 const props = defineProps({
-  graphData: { type: Object, required: true }
+  graphData: { type: Object, required: true },
+  colorBy: { type: String, default: 'status' },
+  colorMap: { type: Object, default: () => ({}) },
+  edgeColorBy: { type: String, default: 'status' },
+  edgeColorMap: { type: Object, default: () => ({}) },
+  nodeLabelBy: { type: String, default: 'label' },
+  edgeLabelBy: { type: String, default: 'label' }
 })
 const emit = defineEmits(['select', 'decorator'])
 
@@ -52,14 +58,152 @@ let clearDecoratorTooltipTimer
 let clearEdgeHoverTimer
 const layoutAnimationDuration = 360
 
-const colors = {
+const statusColors = {
   normal: '#38bdf8',
   warning: '#4ade80',
   critical: '#ec1c69'
 }
 const allNodes = computed(() => [...layout.value.nodes.values()])
+const nodeTextMaxWidth = 72
+const nodeTextLineHeight = 10
+const nodeTextOffset = 27
+const nodeTextCharacterWidth = 5.2
+const defaultNodeRowSpacing = 58 * Math.sqrt(3) / 2
+const labeledNodeSpacing = 14
 
-function hexagonalHoneycomb(count, spacing) {
+function colorValueKey(value) {
+  if (value === undefined || value === null || value === '') return '__missing__'
+  if (Array.isArray(value)) return `array:${value.map(colorValueKey).join('|')}`
+  if (typeof value === 'object') return `object:${JSON.stringify(value)}`
+  return `${typeof value}:${String(value)}`
+}
+
+function propertyValue(item, key) {
+  return item?.[key] ?? item?.properties?.[key]
+}
+
+function displayValue(value) {
+  if (value === undefined || value === null || value === '') return ''
+  if (Array.isArray(value)) return value.join(', ')
+  if (typeof value === 'object') return JSON.stringify(value)
+  return String(value)
+}
+
+function nodeLabel(node) {
+  return displayValue(propertyValue(node, props.nodeLabelBy)) || node.id
+}
+
+function nodeColor(node) {
+  return props.colorMap[colorValueKey(propertyValue(node, props.colorBy))]
+    || statusColors[node.status]
+    || statusColors.normal
+}
+
+function edgeColor(edge, currentLayout) {
+  const mapped = props.edgeColorMap[colorValueKey(propertyValue(edge, props.edgeColorBy))]
+  if (mapped) return mapped
+  const source = currentLayout.nodes.get(edge.source)
+  return source ? nodeColor(source) : statusColors[edge.status] || statusColors.critical
+}
+
+function nodeTextLines(text, maxWidth = nodeTextMaxWidth) {
+  if (typeof text !== 'string' || !text.trim()) return []
+  const value = text.trim().replace(/\s+/g, ' ')
+  const maxCharacters = Math.floor(maxWidth / nodeTextCharacterWidth)
+  const truncate = (line) => (
+    line.length > maxCharacters
+      ? `${line.slice(0, Math.max(1, maxCharacters - 1))}…`
+      : line
+  )
+
+  if (!/\s/.test(value)) return [truncate(value)]
+
+  const words = value.split(' ')
+  const lines = []
+  let current = ''
+  words.forEach((word) => {
+    const next = current ? `${current} ${word}` : word
+    if (next.length <= maxCharacters) {
+      current = next
+    } else {
+      if (current) lines.push(current)
+      current = word
+    }
+  })
+  if (current) lines.push(current)
+  if (lines.length > 3) {
+    lines.length = 3
+    lines[2] = `${truncate(lines[2].replace(/…$/, ''))}`.replace(/…?$/, '…')
+  }
+  return lines.map(truncate)
+}
+
+function nodeTextMetrics(node, maxWidth = node?.textMaxWidth || nodeTextMaxWidth) {
+  const lines = nodeTextLines(nodeLabel(node), maxWidth)
+  return {
+    lines,
+    lineCount: lines.length,
+    width: lines.length ? maxWidth : 0,
+    height: lines.length ? nodeTextOffset + lines.length * nodeTextLineHeight : 0
+  }
+}
+
+function nodeSpacing(nodes, spacing) {
+  return nodes.some((node) => nodeTextMetrics(node).lineCount)
+    ? spacing + labeledNodeSpacing
+    : spacing
+}
+
+function rowSpacing(lineCount) {
+  return Math.max(
+    defaultNodeRowSpacing,
+    64 + Math.max(0, lineCount - 1) * nodeTextLineHeight
+  )
+}
+
+function dagRowSpacing(lineCount) {
+  return Math.max(
+    defaultNodeRowSpacing + 30,
+    88 + Math.max(0, lineCount - 1) * nodeTextLineHeight
+  )
+}
+
+function spacedRows(points, nodes = []) {
+  const rows = new Map()
+  points.forEach((point, index) => {
+    const row = point.row ?? 0
+    const rowPoints = rows.get(row) || []
+    rowPoints.push({ point, index })
+    rows.set(row, rowPoints)
+  })
+  const orderedRows = [...rows.entries()].sort(([first], [second]) => first - second)
+  const rowOffsets = new Map()
+  let offset = 0
+  orderedRows.forEach(([row, rowPoints], rowIndex) => {
+    rowOffsets.set(row, offset)
+    if (rowIndex < orderedRows.length - 1) {
+      const maxLines = Math.max(
+        0,
+        ...rowPoints.map(({ index }) => nodeTextMetrics(nodes[index]).lineCount)
+      )
+      offset += rowSpacing(maxLines)
+    }
+  })
+  const positioned = points.map((point) => ({
+    ...point,
+    y: rowOffsets.get(point.row ?? 0) || 0
+  }))
+  const bounds = boundsOf(positioned)
+  const centerX = (bounds.minX + bounds.maxX) / 2
+  const centerY = (bounds.minY + bounds.maxY) / 2
+  return positioned.map((point) => ({
+    ...point,
+    x: point.x - centerX,
+    y: point.y - centerY
+  }))
+}
+
+function hexagonalHoneycomb(count, spacing, nodes = []) {
   const radius = Math.ceil((Math.sqrt(12 * count - 3) - 3) / 6)
   const cells = []
   for (let q = -radius; q <= radius; q += 1) {
@@ -84,14 +228,16 @@ function hexagonalHoneycomb(count, spacing) {
     )
   const positions = [...inner, ...selectedOuter].map(({ q, r }) => ({
     x: spacing * (q + r / 2),
-    y: spacing * r * Math.sqrt(3) / 2
+    y: 0,
+    row: r
   }))
-  return centerPoints(positions)
+  return spacedRows(positions, nodes)
 }
 
-function honeycomb(count, spacing = 58) {
+function honeycomb(count, spacing = 58, nodes = []) {
   if (!count) return []
-  if (count >= 7) return hexagonalHoneycomb(count, spacing)
+  spacing = nodeSpacing(nodes, spacing)
+  if (count >= 7) return hexagonalHoneycomb(count, spacing, nodes)
 
   const candidates = []
   const addCandidate = (rowLengths) => {
@@ -100,7 +246,8 @@ function honeycomb(count, spacing = 58) {
       for (let column = 0; column < length; column += 1) {
         positions.push({
           x: spacing * (column + row / 2),
-          y: spacing * row * Math.sqrt(3) / 2
+          y: 0,
+          row
         })
       }
     })
@@ -155,18 +302,150 @@ function honeycomb(count, spacing = 58) {
   const nodeExtent = 28
   const targetCandidates = candidates.filter(({ rows }) => rows === targetRows)
   const best = (targetCandidates.length ? targetCandidates : candidates).reduce((result, candidate) => {
-    const positions = centerPoints(candidate.positions)
+    const positions = spacedRows(candidate.positions, nodes)
     const boundary = enclosingHull(positions, nodeExtent)
     const area = polygonArea(boundary)
     return !result || area < result.area ? { positions, area } : result
   }, null)
-  return best.positions
+  return spacedRows(best.positions, nodes)
 }
 
-function stableZonePositions(zone, previousZone, previousNodes) {
-  if (!previousZone) return honeycomb(zone.nodes.length)
+function dagPositions(zone, internalEdges, spacing = 160) {
+  const nodesById = new Map(zone.nodes.map((node) => [node.id, node]))
+  spacing = nodeSpacing(zone.nodes, spacing)
+  const connectedIds = new Set(
+    internalEdges.flatMap(({ source, target }) => [source, target])
+  )
+  if (!connectedIds.size) return honeycomb(zone.nodes.length, 58, zone.nodes)
 
-  const candidates = honeycomb(zone.nodes.length)
+  const outgoing = new Map([...connectedIds].map((id) => [id, []]))
+  const indegrees = new Map([...connectedIds].map((id) => [id, 0]))
+  internalEdges.forEach(({ source, target }) => {
+    if (!outgoing.has(source) || !indegrees.has(target)) return
+    outgoing.get(source).push(target)
+    indegrees.set(target, indegrees.get(target) + 1)
+  })
+
+  const remaining = new Set(connectedIds)
+  const ranks = new Map([...connectedIds].map((id) => [id, 0]))
+  const ordered = []
+  while (remaining.size) {
+    const candidates = [...remaining].filter((id) => indegrees.get(id) === 0)
+    const id = (candidates.length ? candidates : [...remaining])
+      .sort((first, second) => String(first).localeCompare(String(second)))[0]
+    remaining.delete(id)
+    ordered.push(id)
+    outgoing.get(id).forEach((target) => {
+      if (!remaining.has(target)) return
+      ranks.set(target, Math.max(ranks.get(target), ranks.get(id) + 1))
+      indegrees.set(target, indegrees.get(target) - 1)
+    })
+  }
+
+  const columns = new Map()
+  ordered.forEach((id) => {
+    const rank = ranks.get(id)
+    const column = columns.get(rank) || []
+    column.push(id)
+    columns.set(rank, column)
+  })
+  const rankSpacing = new Map()
+  internalEdges.forEach((edge) => {
+    const sourceRank = ranks.get(edge.source)
+    const targetRank = ranks.get(edge.target)
+    if (sourceRank === undefined || targetRank === undefined || sourceRank === targetRank) return
+    const firstRank = Math.min(sourceRank, targetRank)
+    const span = Math.abs(targetRank - sourceRank)
+    const label = edgeLabel(edge)
+    const labelWidth = label
+      ? Math.max(28, label.length * 7 + 14)
+      : 0
+    const requiredSpacing = (labelWidth + 96) / span
+    for (let rank = firstRank; rank < firstRank + span; rank += 1) {
+      rankSpacing.set(rank, Math.max(rankSpacing.get(rank) || spacing, requiredSpacing))
+    }
+  })
+  const columnOffsets = new Map()
+  let offset = 0
+  ;[...columns.keys()].sort((first, second) => first - second).forEach((rank, index, ranksInOrder) => {
+    columnOffsets.set(rank, offset)
+    if (index < ranksInOrder.length - 1) {
+      offset += rankSpacing.get(rank) || spacing
+    }
+  })
+  const dagTextWidth = Math.min(
+    180,
+    Math.max(nodeTextMaxWidth, Math.max(spacing, ...rankSpacing.values()) - 48)
+  )
+  const connectedPositions = []
+  columns.forEach((column, rank) => {
+    const height = column.reduce((total, id) => (
+      total + dagRowSpacing(nodeTextMetrics(nodesById.get(id), dagTextWidth).lineCount)
+    ), 0)
+    let y = -height / 2
+    column.forEach((id) => {
+      const node = nodesById.get(id)
+      const nodeHeight = dagRowSpacing(nodeTextMetrics(node, dagTextWidth).lineCount)
+      connectedPositions.push({
+        id,
+        x: columnOffsets.get(rank),
+        y: y + nodeHeight / 2,
+        row: rank,
+        textMaxWidth: dagTextWidth
+      })
+      y += nodeHeight
+    })
+  })
+
+  const orphanNodes = zone.nodes.filter((node) => !connectedIds.has(node.id))
+  if (orphanNodes.length) {
+    const orphanPositions = honeycomb(orphanNodes.length, 58, orphanNodes)
+    const connectedBottom = Math.max(
+      ...connectedPositions.map(({ y }) => y + 29)
+    )
+    const orphanTop = Math.max(
+      ...connectedPositions.map(({ y }) => y - 29)
+    ) + 70
+    const orphanHeight = boundsOf(orphanPositions).maxY - boundsOf(orphanPositions).minY
+    const orphanOffset = Math.max(orphanTop, connectedBottom + 70) + orphanHeight / 2
+    orphanPositions.forEach((position, index) => {
+      connectedPositions.push({
+        id: orphanNodes[index].id,
+        x: position.x,
+        y: position.y + orphanOffset,
+        row: Number.MAX_SAFE_INTEGER
+      })
+    })
+  }
+
+  const positionsById = new Map(
+    centerPoints(connectedPositions).map((position) => [position.id, position])
+  )
+  return zone.nodes.map((node) => positionsById.get(node.id))
+}
+
+function zoneInternalEdges(zone, edges) {
+  const nodeIds = new Set(zone.nodes.map((node) => node.id))
+  return edges.filter(({ source, target }) => nodeIds.has(source) && nodeIds.has(target))
+}
+
+function shouldUseDagLayout(zone, internalEdges) {
+  if (zone.layout === 'dag' || zone.layout === 'dag-left-to-right') return true
+  if (zone.layout === 'honeycomb') return false
+  const connectedIds = new Set(
+    internalEdges.flatMap(({ source, target }) => [source, target])
+  )
+  return internalEdges.length > 3 && zone.nodes.length - connectedIds.size <= 8
+}
+
+function stableZonePositions(zone, previousZone, previousNodes, edges) {
+  const internalEdges = zoneInternalEdges(zone, edges)
+  if (shouldUseDagLayout(zone, internalEdges)) {
+    return dagPositions(zone, internalEdges)
+  }
+  if (!previousZone) return honeycomb(zone.nodes.length, 58, zone.nodes)
+
+  const candidates = honeycomb(zone.nodes.length, 58, zone.nodes)
   const existingNodes = zone.nodes
     .map((node, nodeIndex) => ({ node, nodeIndex, previousNode: previousNodes.get(node.id) }))
     .filter(({ previousNode }) => previousNode)
@@ -261,8 +540,26 @@ function buildLayout(shouldFit = false) {
         .filter((node) => node.zoneId === zone.id)
         .map((node) => [node.id, node])
     )
-    const positions = stableZonePositions(zone, previousZone, previousNodes)
-    const boundary = enclosingHull(positions, 46)
+    const positions = stableZonePositions(
+      zone,
+      previousZone,
+      previousNodes,
+      props.graphData.edges || []
+    )
+    const textPoints = zone.nodes.flatMap((node, nodeIndex) => {
+      const position = positions[nodeIndex]
+      const metrics = nodeTextMetrics(node, position.textMaxWidth)
+      if (!metrics.lines.length) return []
+      const top = position.y + nodeTextOffset
+      const bottom = position.y + nodeTextOffset + metrics.lines.length * nodeTextLineHeight
+      return [
+        { x: position.x - metrics.width / 2, y: top },
+        { x: position.x + metrics.width / 2, y: top },
+        { x: position.x - metrics.width / 2, y: bottom },
+        { x: position.x + metrics.width / 2, y: bottom }
+      ]
+    })
+    const boundary = enclosingHullWithText(positions, textPoints, 46)
     const bounds = boundsOf(boundary)
     const width = bounds.maxX - bounds.minX
     const height = bounds.maxY - bounds.minY
@@ -316,8 +613,12 @@ function buildLayout(shouldFit = false) {
     zone.nodes.forEach((node, nodeIndex) => {
       nodes.set(node.id, {
         ...node,
+        text: nodeLabel(node),
         x: zonePosition.x + positions[nodeIndex].x,
         y: zonePosition.y + positions[nodeIndex].y,
+        ...(positions[nodeIndex].textMaxWidth
+          ? { textMaxWidth: positions[nodeIndex].textMaxWidth }
+          : {}),
         zoneId: zone.id,
         radius: 18,
         shape: node.os ? 'circle' : 'diamond'
@@ -652,7 +953,11 @@ function centerPoints(points) {
   const bounds = boundsOf(points)
   const centerX = (bounds.minX + bounds.maxX) / 2
   const centerY = (bounds.minY + bounds.maxY) / 2
-  return points.map(({ x, y }) => ({ x: x - centerX, y: y - centerY }))
+  return points.map((point) => ({
+    ...point,
+    x: point.x - centerX,
+    y: point.y - centerY
+  }))
 }
 
 function boundsOf(points) {
@@ -716,6 +1021,17 @@ function enclosingHull(points, extent, keepOrigin = false) {
   ))
   const hull = convexHull(perimeterPoints)
   return keepOrigin ? hull : centerPoints(hull)
+}
+
+function enclosingHullWithText(points, textPoints, extent) {
+  if (!points.length && !textPoints.length) return enclosingHull([], extent)
+  const perimeterPoints = points.flatMap((point) => (
+    Array.from({ length: 6 }, (_, index) => ({
+      x: point.x + Math.cos(Math.PI / 3 * index) * extent,
+      y: point.y + Math.sin(Math.PI / 3 * index) * extent
+    }))
+  ))
+  return centerPoints(convexHull([...perimeterPoints, ...textPoints]))
 }
 
 function roundedPolygonPath(points, cornerRadius = 10) {
@@ -1127,12 +1443,12 @@ function edgeGeometry(edge, currentLayout = layout.value) {
     control,
     end: tip,
     arrow,
-    color: colors[edge.status] || colors.critical
+    color: edgeColor(edge, currentLayout)
   }
 }
 
 function edgeLabel(edge) {
-  return edge.label || edge.type || edge.kind || ''
+  return displayValue(propertyValue(edge, props.edgeLabelBy)) || edge.type || edge.kind || ''
 }
 
 function edgeLabelBounds(position, label, adjacent = false) {
@@ -1171,11 +1487,7 @@ function assignEdgeLabels(edges) {
   const resolved = new Array(edges.length)
   const orderedEdges = edges
     .map((edge, index) => ({ edge, index }))
-    .sort((first, second) => {
-      const firstPriority = hovered.value?.id === first.edge.source ? 0 : 1
-      const secondPriority = hovered.value?.id === second.edge.source ? 0 : 1
-      return firstPriority - secondPriority || first.index - second.index
-    })
+    .sort((first, second) => first.index - second.index)
 
   orderedEdges.forEach(({ edge, index }) => {
     const label = edgeLabel(edge)
@@ -1189,8 +1501,6 @@ function assignEdgeLabels(edges) {
       }
       return
     }
-    const prioritized = hovered.value?.id === edge.source
-
     const candidates = [0.5, 0.25, 0.75].map((progress) => {
       const position = curvePoint(
         edge.geometry.start,
@@ -1219,12 +1529,11 @@ function assignEdgeLabels(edges) {
       }
     })
     const selected = candidates.find(({ bounds }) => (
-      (prioritized || edgeHasLabelRoom(edge, bounds))
+      edgeHasLabelRoom(edge, bounds)
         && !placedLabels.some((placed) => rectanglesOverlap(bounds, placed))
     ))
     const fallback = selected || candidates[0]
-    const labelVisible = Boolean(selected)
-      && (prioritized || edgeHasLabelRoom(edge, fallback.bounds))
+    const labelVisible = Boolean(selected) && edgeHasLabelRoom(edge, fallback.bounds)
     if (labelVisible) placedLabels.push(fallback.bounds)
 
     resolved[index] = {
@@ -1239,19 +1548,13 @@ function assignEdgeLabels(edges) {
   return resolved
 }
 
-function refreshEdgeLabels() {
-  if (!layout.value.edges.length) return
-  layout.value = {
-    ...layout.value,
-    edges: assignEdgeLabels(layout.value.edges)
-  }
-}
-
 function isEdgeLabelVisible(edge) {
   if (edge.adjacentLabel) {
     return hovered.value?.id === edge.source || hovered.value?.id === edge.target
   }
-  return edge.labelVisible || hoveredEdge.value?.key === edge.key
+  return edge.labelVisible
+    || hovered.value?.id === edge.source
+    || hoveredEdge.value?.key === edge.key
 }
 
 function screenPosition(x, y) {
@@ -1309,7 +1612,6 @@ function onNodeHover(node) {
     }, 100)
   }
   hovered.value = node
-  refreshEdgeLabels()
   nextTick(updateTooltipPositions)
 }
 
@@ -1317,7 +1619,6 @@ function onNodeLeave() {
   window.clearTimeout(clearNodeHoverTimer)
   clearNodeHoverTimer = window.setTimeout(() => {
     hovered.value = null
-    refreshEdgeLabels()
   }, 180)
   scheduleDecoratorCollapse()
 }
@@ -1379,7 +1680,19 @@ function onNodeSelect(node) {
   emit('select', node)
 }
 
-watch(() => props.graphData, scheduleLayoutUpdate, { deep: true })
+watch(
+  () => [
+    props.graphData,
+    props.colorBy,
+    props.colorMap,
+    props.edgeColorBy,
+    props.edgeColorMap,
+    props.nodeLabelBy,
+    props.edgeLabelBy
+  ],
+  scheduleLayoutUpdate,
+  { deep: true }
+)
 
 onMounted(() => {
   updateViewport()
@@ -1490,7 +1803,7 @@ onBeforeUnmount(() => {
             :key="node.id"
             class="graph-node"
             :class="{ 'is-hovered': hovered?.id === node.id || hoveredDecorator?.node.id === node.id }"
-            :style="{ color: colors[node.status] || colors.normal }"
+            :style="{ color: nodeColor(node) }"
             :transform="`translate(${node.x} ${node.y}) scale(${node._scale ?? 1})`"
             :opacity="node._opacity ?? 1"
             tabindex="0"
@@ -1515,7 +1828,7 @@ onBeforeUnmount(() => {
                 :class="`radar-pulse-${pulse}`"
                 r="23"
                 fill="none"
-                :stroke="colors[node.status] || colors.normal"
+                :stroke="nodeColor(node)"
                 stroke-width="1.5"
               />
               <rect
@@ -1530,7 +1843,7 @@ onBeforeUnmount(() => {
                 height="46"
                 rx="5"
                 fill="none"
-                :stroke="colors[node.status] || colors.normal"
+                :stroke="nodeColor(node)"
                 stroke-width="1.5"
               />
             </g>
@@ -1538,7 +1851,7 @@ onBeforeUnmount(() => {
               v-if="hasRadarPulse(node) && node.shape !== 'diamond'"
               r="23"
               fill="none"
-              :stroke="colors[node.status] || colors.normal"
+              :stroke="nodeColor(node)"
               stroke-width="1.5"
             />
             <rect
@@ -1549,14 +1862,14 @@ onBeforeUnmount(() => {
               height="46"
               rx="4"
               fill="none"
-              :stroke="colors[node.status] || colors.normal"
+              :stroke="nodeColor(node)"
               stroke-width="1.5"
               transform="rotate(45)"
             />
             <circle
               v-if="node.shape !== 'diamond'"
               r="18"
-              :fill="colors[node.status] || colors.normal"
+              :fill="nodeColor(node)"
             />
             <rect
               v-else
@@ -1565,7 +1878,7 @@ onBeforeUnmount(() => {
               width="36"
               height="36"
               rx="5"
-              :fill="colors[node.status] || colors.normal"
+              :fill="nodeColor(node)"
               transform="rotate(45)"
             />
             <g class="node-icon-svg" pointer-events="none">
@@ -1592,6 +1905,21 @@ onBeforeUnmount(() => {
                 color="#161d26"
               />
             </g>
+            <text
+              v-if="nodeTextLines(node.text, node.textMaxWidth).length"
+              class="node-text"
+              text-anchor="middle"
+              dominant-baseline="hanging"
+              :y="nodeTextOffset"
+              pointer-events="none"
+            >
+              <tspan
+                v-for="(line, index) in nodeTextLines(node.text, node.textMaxWidth)"
+                :key="`${node.id}-text-${index}`"
+                x="0"
+                :dy="index ? nodeTextLineHeight : 0"
+              >{{ line }}</tspan>
+            </text>
             <g
               v-for="(decorator, index) in displayedDecoratorsFor(node)"
               :key="`${node.id}-${decorator.type}-${index}`"
