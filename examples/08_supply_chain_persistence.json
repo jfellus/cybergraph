@@ -1,0 +1,167 @@
+{
+  "nodes": [
+    {
+      "id": "Northwind Support",
+      "properties": {
+        "type": "vendor"
+      },
+      "type": "organization"
+    },
+    {
+      "id": "RMM-01",
+      "properties": {
+        "ipv4": "172.16.12.8",
+        "role": "remote-management"
+      },
+      "type": "host"
+    },
+    {
+      "id": "172.16.12.8",
+      "properties": {
+        "ipv4": "172.16.12.8"
+      },
+      "type": "host"
+    },
+    {
+      "id": "APP-PROD-03",
+      "properties": {
+        "os": "Windows Server 2019",
+        "ipv4": "172.16.20.33"
+      },
+      "type": "host"
+    },
+    {
+      "id": "172.16.20.33",
+      "properties": {
+        "ipv4": "172.16.20.33"
+      },
+      "type": "host"
+    },
+    {
+      "id": "agent-6.2.1-lab.msi",
+      "properties": {
+        "hash": "sha256:TRAINING-UPDATE-621"
+      },
+      "type": "package"
+    },
+    {
+      "id": "Northwind Agent Lab",
+      "properties": {
+        "run_as": "LocalSystem",
+        "startup": "automatic"
+      },
+      "type": "service"
+    },
+    {
+      "id": "APP-PROD-01",
+      "properties": {
+        "ipv4": "172.16.20.31"
+      },
+      "type": "resource"
+    },
+    {
+      "id": "APP-PROD-02",
+      "properties": {
+        "ipv4": "172.16.20.32"
+      },
+      "type": "resource"
+    },
+    {
+      "id": "DB-PROD-01",
+      "properties": {
+        "ipv4": "172.16.20.40"
+      },
+      "type": "resource"
+    }
+  ],
+  "edges": [
+    {
+      "source": "Northwind Support",
+      "target": "RMM-01",
+      "label": "owns"
+    },
+    {
+      "source": "RMM-01",
+      "target": "APP-PROD-03",
+      "label": "administers"
+    },
+    {
+      "source": "Northwind Support",
+      "target": "APP-PROD-03",
+      "label": "trusted-vendor"
+    },
+    {
+      "source": "RMM-01",
+      "target": "agent-6.2.1-lab.msi",
+      "label": "deploys"
+    },
+    {
+      "source": "agent-6.2.1-lab.msi",
+      "target": "Northwind Agent Lab",
+      "label": "installs"
+    },
+    {
+      "source": "Northwind Agent Lab",
+      "target": "APP-PROD-03",
+      "label": "runs-on"
+    }
+  ],
+  "timeline": [
+    {
+      "time": "Week 1 Tuesday 16:00",
+      "source": "RMM-01",
+      "target": "APP-PROD-03",
+      "label": "administers",
+      "add_tags": [
+        "software-deployment"
+      ]
+    },
+    {
+      "time": "Week 1 Tuesday 16:00",
+      "id": "Northwind Agent Lab",
+      "add_tags": [
+        "persistence-present",
+        "exercise-only"
+      ]
+    },
+    {
+      "time": "Week 1 Wednesday 09:00",
+      "id": "Northwind Agent Lab",
+      "add_tags": [
+        "edr-detected"
+      ]
+    },
+    {
+      "time": "Week 1 Wednesday 09:00",
+      "id": "Northwind Agent Lab",
+      "remove_tags": [
+        "persistence-present"
+      ],
+      "add_tags": [
+        "stopped",
+        "deleted"
+      ]
+    },
+    {
+      "time": "Week 1 Thursday",
+      "id": "APP-PROD-01",
+      "add_tags": [
+        "not-deployed-to"
+      ]
+    },
+    {
+      "time": "Week 1 Thursday",
+      "id": "APP-PROD-02",
+      "add_tags": [
+        "not-deployed-to"
+      ]
+    },
+    {
+      "time": "Week 1 Thursday",
+      "id": "DB-PROD-01",
+      "add_tags": [
+        "not-deployed-to"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,165 @@
+{
+  "nodes": [
+    {
+      "id": "analyst02",
+      "type": "account"
+    },
+    {
+      "id": "VDI-17",
+      "properties": {
+        "os": "Windows 11",
+        "ipv4": "10.44.7.17"
+      },
+      "type": "host"
+    },
+    {
+      "id": "10.44.7.17",
+      "properties": {
+        "ipv4": "10.44.7.17"
+      },
+      "type": "host"
+    },
+    {
+      "id": "NAS-01",
+      "properties": {
+        "ipv4": "10.44.7.50"
+      },
+      "type": "resource"
+    },
+    {
+      "id": "10.44.7.50",
+      "properties": {
+        "ipv4": "10.44.7.50"
+      },
+      "type": "host"
+    },
+    {
+      "id": "\\\\NAS-01\\Research",
+      "properties": {
+        "classification": "confidential",
+        "owner": "research"
+      },
+      "type": "share"
+    },
+    {
+      "id": "project-orchid",
+      "tags": [
+        "confidential"
+      ],
+      "type": "resource"
+    },
+    {
+      "id": "orchid-sample.zip",
+      "properties": {
+        "size": "18 MB",
+        "contents": "3 synthetic CSV files"
+      },
+      "type": "file"
+    },
+    {
+      "id": "egress-proxy.example.org",
+      "properties": {
+        "ipv4": "10.44.1.8"
+      },
+      "type": "service"
+    },
+    {
+      "id": "10.44.1.8",
+      "properties": {
+        "ipv4": "10.44.1.8"
+      },
+      "type": "host"
+    },
+    {
+      "id": "198.51.100.90",
+      "properties": {
+        "ipv4": "198.51.100.90",
+        "role": "red-team-collection-server"
+      },
+      "type": "host"
+    }
+  ],
+  "edges": [
+    {
+      "source": "analyst02",
+      "target": "VDI-17",
+      "label": "uses"
+    },
+    {
+      "source": "VDI-17",
+      "target": "\\\\NAS-01\\Research",
+      "label": "lists"
+    },
+    {
+      "source": "\\\\NAS-01\\Research",
+      "target": "project-orchid",
+      "label": "contains"
+    },
+    {
+      "source": "VDI-17",
+      "target": "orchid-sample.zip",
+      "label": "stages"
+    },
+    {
+      "source": "VDI-17",
+      "target": "egress-proxy.example.org",
+      "label": "uses"
+    },
+    {
+      "source": "egress-proxy.example.org",
+      "target": "198.51.100.90",
+      "label": "forwards-to"
+    },
+    {
+      "source": "orchid-sample.zip",
+      "target": "198.51.100.90",
+      "label": "uploads-to"
+    }
+  ],
+  "timeline": [
+    {
+      "time": "14 May 08:19",
+      "source": "VDI-17",
+      "target": "\\\\NAS-01\\Research",
+      "label": "lists",
+      "add_tags": [
+        "read-only"
+      ]
+    },
+    {
+      "time": "14 May 09:05",
+      "id": "orchid-sample.zip",
+      "add_tags": [
+        "synthetic-data-only"
+      ]
+    },
+    {
+      "time": "14 May 09:22",
+      "source": "orchid-sample.zip",
+      "target": "198.51.100.90",
+      "label": "uploads-to",
+      "add_tags": [
+        "collection-channel-active"
+      ]
+    },
+    {
+      "time": "14 May 09:30",
+      "source": "orchid-sample.zip",
+      "target": "198.51.100.90",
+      "label": "uploads-to",
+      "add_tags": [
+        "blocked"
+      ],
+      "remove_tags": [
+        "collection-channel-active"
+      ]
+    },
+    {
+      "time": "14 May 09:30",
+      "id": "orchid-sample.zip",
+      "add_tags": [
+        "deleted"
+      ]
+    }
+  ]
+}

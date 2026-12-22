@@ -1,0 +1,155 @@
+{
+  "nodes": [
+    {
+      "id": "devops.bot",
+      "properties": {
+        "type": "service-principal",
+        "tenant": "contoso-lab.onmicrosoft.com"
+      },
+      "type": "account"
+    },
+    {
+      "id": "pipeline-runner",
+      "type": "resource"
+    },
+    {
+      "id": "BUILD-03",
+      "properties": {
+        "os": "Ubuntu 22.04",
+        "ipv4": "10.70.4.13"
+      },
+      "type": "host"
+    },
+    {
+      "id": "10.70.4.13",
+      "properties": {
+        "ipv4": "10.70.4.13"
+      },
+      "type": "host"
+    },
+    {
+      "id": "login.microsoftonline.com",
+      "tags": [
+        "cloud-authentication"
+      ],
+      "type": "domain"
+    },
+    {
+      "id": "sub-lab-42",
+      "properties": {
+        "type": "cloud-subscription"
+      },
+      "type": "resource"
+    },
+    {
+      "id": "rg-app-lab",
+      "properties": {
+        "type": "resource-group"
+      },
+      "type": "resource"
+    },
+    {
+      "id": "storchidlab",
+      "properties": {
+        "type": "storage-account"
+      },
+      "type": "resource"
+    },
+    {
+      "id": "kv-lab",
+      "properties": {
+        "type": "key-vault"
+      },
+      "type": "resource"
+    },
+    {
+      "id": "Reader",
+      "properties": {
+        "scope": "sub-lab-42"
+      },
+      "type": "role"
+    }
+  ],
+  "edges": [
+    {
+      "source": "pipeline-runner",
+      "target": "BUILD-03",
+      "label": "runs-on"
+    },
+    {
+      "source": "BUILD-03",
+      "target": "devops.bot",
+      "label": "uses"
+    },
+    {
+      "source": "BUILD-03",
+      "target": "login.microsoftonline.com",
+      "label": "authenticates-to"
+    },
+    {
+      "source": "devops.bot",
+      "target": "sub-lab-42",
+      "label": "has-role"
+    },
+    {
+      "source": "sub-lab-42",
+      "target": "rg-app-lab",
+      "label": "contains"
+    },
+    {
+      "source": "rg-app-lab",
+      "target": "storchidlab",
+      "label": "contains"
+    },
+    {
+      "source": "rg-app-lab",
+      "target": "kv-lab",
+      "label": "contains"
+    },
+    {
+      "source": "devops.bot",
+      "target": "kv-lab",
+      "label": "requests-secret-read"
+    }
+  ],
+  "timeline": [
+    {
+      "time": "2026-06-03 08:25 UTC",
+      "id": "devops.bot",
+      "add_tags": [
+        "identity-identified",
+        "secret-value-not-retrieved"
+      ]
+    },
+    {
+      "time": "2026-06-03 08:40 UTC",
+      "id": "sub-lab-42",
+      "add_tags": [
+        "metadata-enumerated"
+      ]
+    },
+    {
+      "time": "2026-06-03 08:40 UTC",
+      "source": "devops.bot",
+      "target": "kv-lab",
+      "label": "requests-secret-read",
+      "add_tags": [
+        "denied"
+      ]
+    },
+    {
+      "time": "2026-06-03 09:15 UTC",
+      "id": "devops.bot",
+      "add_tags": [
+        "contributor-request-denied"
+      ]
+    },
+    {
+      "time": "2026-06-03 10:00 UTC",
+      "id": "devops.bot",
+      "add_tags": [
+        "token-revoked"
+      ]
+    }
+  ]
+}

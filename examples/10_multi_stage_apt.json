@@ -1,0 +1,281 @@
+{
+  "nodes": [
+    {
+      "id": "r.chen@example.org",
+      "type": "account"
+    },
+    {
+      "id": "conference-materials.example",
+      "properties": {
+        "ipv4": "203.0.113.31"
+      },
+      "type": "domain"
+    },
+    {
+      "id": "203.0.113.31",
+      "properties": {
+        "ipv4": "203.0.113.31"
+      },
+      "type": "host"
+    },
+    {
+      "id": "LT-RC01",
+      "properties": {
+        "os": "Windows 11",
+        "ipv4": "10.110.6.21"
+      },
+      "type": "host"
+    },
+    {
+      "id": "10.110.6.21",
+      "properties": {
+        "ipv4": "10.110.6.21"
+      },
+      "type": "host"
+    },
+    {
+      "id": "WS-JUMP-02",
+      "properties": {
+        "os": "Windows Server 2022",
+        "ipv4": "10.110.8.12"
+      },
+      "type": "host"
+    },
+    {
+      "id": "10.110.8.12",
+      "properties": {
+        "ipv4": "10.110.8.12"
+      },
+      "type": "host"
+    },
+    {
+      "id": "redteam-admin",
+      "tags": [
+        "lab-account"
+      ],
+      "type": "account"
+    },
+    {
+      "id": "AD-LAB-01",
+      "properties": {
+        "ipv4": "10.110.8.5",
+        "role": "domain-controller"
+      },
+      "type": "host"
+    },
+    {
+      "id": "10.110.8.5",
+      "properties": {
+        "ipv4": "10.110.8.5"
+      },
+      "type": "host"
+    },
+    {
+      "id": "FILE-LAB-01",
+      "properties": {
+        "ipv4": "10.110.9.20"
+      },
+      "type": "resource"
+    },
+    {
+      "id": "10.110.9.20",
+      "properties": {
+        "ipv4": "10.110.9.20"
+      },
+      "type": "host"
+    },
+    {
+      "id": "BACKUP-LAB-01",
+      "properties": {
+        "ipv4": "10.110.9.30"
+      },
+      "type": "resource"
+    },
+    {
+      "id": "10.110.9.30",
+      "properties": {
+        "ipv4": "10.110.9.30"
+      },
+      "type": "host"
+    },
+    {
+      "id": "\\\\FILE-LAB-01\\DemoData",
+      "properties": {
+        "classification": "synthetic"
+      },
+      "type": "share"
+    },
+    {
+      "id": "canary-export.json",
+      "properties": {
+        "size": "12 KB",
+        "classification": "synthetic"
+      },
+      "type": "file"
+    },
+    {
+      "id": "198.51.100.44",
+      "properties": {
+        "ipv4": "198.51.100.44",
+        "role": "external-destination"
+      },
+      "type": "host"
+    },
+    {
+      "id": "Lantern-Lab-Check",
+      "properties": {
+        "type": "scheduled-task"
+      },
+      "type": "task"
+    }
+  ],
+  "edges": [
+    {
+      "source": "r.chen@example.org",
+      "target": "LT-RC01",
+      "label": "uses"
+    },
+    {
+      "source": "r.chen@example.org",
+      "target": "conference-materials.example",
+      "label": "opens"
+    },
+    {
+      "source": "conference-materials.example",
+      "target": "203.0.113.31",
+      "label": "resolves-to"
+    },
+    {
+      "source": "LT-RC01",
+      "target": "WS-JUMP-02",
+      "label": "lateral-movement"
+    },
+    {
+      "source": "redteam-admin",
+      "target": "AD-LAB-01",
+      "label": "queries"
+    },
+    {
+      "source": "WS-JUMP-02",
+      "target": "FILE-LAB-01",
+      "label": "lateral-movement"
+    },
+    {
+      "source": "FILE-LAB-01",
+      "target": "BACKUP-LAB-01",
+      "label": "lateral-movement"
+    },
+    {
+      "source": "FILE-LAB-01",
+      "target": "\\\\FILE-LAB-01\\DemoData",
+      "label": "hosts"
+    },
+    {
+      "source": "\\\\FILE-LAB-01\\DemoData",
+      "target": "canary-export.json",
+      "label": "contains"
+    },
+    {
+      "source": "WS-JUMP-02",
+      "target": "canary-export.json",
+      "label": "stages"
+    },
+    {
+      "source": "WS-JUMP-02",
+      "target": "198.51.100.44",
+      "label": "attempts-exfiltration"
+    },
+    {
+      "source": "WS-JUMP-02",
+      "target": "Lantern-Lab-Check",
+      "label": "hosts"
+    }
+  ],
+  "timeline": [
+    {
+      "time": "03 Sep 06:50",
+      "id": "LT-RC01",
+      "add_tags": [
+        "campaign=ember-lantern",
+        "initial-access"
+      ]
+    },
+    {
+      "time": "03 Sep 07:12",
+      "source": "LT-RC01",
+      "target": "WS-JUMP-02",
+      "label": "lateral-movement",
+      "add_tags": [
+        "successful"
+      ]
+    },
+    {
+      "time": "03 Sep 08:05",
+      "source": "redteam-admin",
+      "target": "AD-LAB-01",
+      "label": "queries",
+      "add_tags": [
+        "directory-query-performed"
+      ]
+    },
+    {
+      "time": "03 Sep 09:30",
+      "source": "FILE-LAB-01",
+      "target": "\\\\FILE-LAB-01\\DemoData",
+      "label": "hosts",
+      "add_tags": [
+        "canary-record-read"
+      ]
+    },
+    {
+      "time": "03 Sep 10:10",
+      "source": "WS-JUMP-02",
+      "target": "198.51.100.44",
+      "label": "attempts-exfiltration",
+      "add_tags": [
+        "exfiltration-blocked"
+      ]
+    },
+    {
+      "time": "03 Sep 10:10",
+      "id": "canary-export.json",
+      "add_tags": [
+        "deleted"
+      ]
+    },
+    {
+      "time": "03 Sep 11:00",
+      "source": "WS-JUMP-02",
+      "target": "Lantern-Lab-Check",
+      "label": "hosts",
+      "add_tags": [
+        "persistence-simulated",
+        "edr-detected"
+      ]
+    },
+    {
+      "time": "03 Sep 11:00",
+      "id": "Lantern-Lab-Check",
+      "remove_tags": [
+        "persistence-simulated"
+      ],
+      "add_tags": [
+        "removed"
+      ]
+    },
+    {
+      "time": "03 Sep 12:00",
+      "id": "redteam-admin",
+      "add_tags": [
+        "revoked"
+      ]
+    },
+    {
+      "time": "03 Sep 12:00",
+      "id": "LT-RC01",
+      "add_tags": [
+        "isolated"
+      ]
+    }
+  ]
+}

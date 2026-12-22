@@ -1,0 +1,198 @@
+{
+  "nodes": [
+    {
+      "id": "203.0.113.121",
+      "properties": {
+        "ipv4": "203.0.113.121"
+      },
+      "type": "host"
+    },
+    {
+      "id": "shop.example.org",
+      "properties": {
+        "ipv4": "198.51.100.41"
+      },
+      "type": "domain"
+    },
+    {
+      "id": "198.51.100.41",
+      "properties": {
+        "ipv4": "198.51.100.41"
+      },
+      "type": "host"
+    },
+    {
+      "id": "proxy-01",
+      "properties": {
+        "ipv4": "10.90.1.5",
+        "role": "reverse-proxy"
+      },
+      "type": "host"
+    },
+    {
+      "id": "10.90.1.5",
+      "properties": {
+        "ipv4": "10.90.1.5"
+      },
+      "type": "host"
+    },
+    {
+      "id": "catalog-api",
+      "properties": {
+        "version": "4.8.2"
+      },
+      "type": "application"
+    },
+    {
+      "id": "catalog-web-7f6d",
+      "properties": {
+        "ipv4": "10.90.3.17",
+        "role": "application-container"
+      },
+      "type": "container"
+    },
+    {
+      "id": "10.90.3.17",
+      "properties": {
+        "ipv4": "10.90.3.17"
+      },
+      "type": "host"
+    },
+    {
+      "id": "DB-01",
+      "properties": {
+        "ipv4": "10.90.4.10",
+        "role": "application-database"
+      },
+      "type": "host"
+    },
+    {
+      "id": "10.90.4.10",
+      "properties": {
+        "ipv4": "10.90.4.10"
+      },
+      "type": "host"
+    },
+    {
+      "id": "AD-01",
+      "properties": {
+        "ipv4": "10.90.4.5",
+        "role": "domain-controller"
+      },
+      "type": "host"
+    },
+    {
+      "id": "10.90.4.5",
+      "properties": {
+        "ipv4": "10.90.4.5"
+      },
+      "type": "host"
+    },
+    {
+      "id": "/tmp/redteam-marker",
+      "tags": [
+        "benign-marker"
+      ],
+      "type": "resource"
+    }
+  ],
+  "edges": [
+    {
+      "source": "203.0.113.121",
+      "target": "shop.example.org",
+      "label": "scans"
+    },
+    {
+      "source": "shop.example.org",
+      "target": "198.51.100.41",
+      "label": "resolves-to"
+    },
+    {
+      "source": "shop.example.org",
+      "target": "proxy-01",
+      "label": "behind"
+    },
+    {
+      "source": "proxy-01",
+      "target": "catalog-api",
+      "label": "forwards-to"
+    },
+    {
+      "source": "catalog-api",
+      "target": "catalog-web-7f6d",
+      "label": "runs-in"
+    },
+    {
+      "source": "catalog-web-7f6d",
+      "target": "DB-01",
+      "label": "network-connectivity"
+    },
+    {
+      "source": "catalog-web-7f6d",
+      "target": "AD-01",
+      "label": "network-connectivity"
+    },
+    {
+      "source": "catalog-web-7f6d",
+      "target": "/tmp/redteam-marker",
+      "label": "creates"
+    }
+  ],
+  "timeline": [
+    {
+      "time": "22:14",
+      "source": "203.0.113.121",
+      "target": "shop.example.org",
+      "label": "scans",
+      "add_tags": [
+        "application-identified"
+      ]
+    },
+    {
+      "time": "22:27",
+      "id": "catalog-api",
+      "add_tags": [
+        "input-validation-finding"
+      ]
+    },
+    {
+      "time": "22:41",
+      "source": "catalog-web-7f6d",
+      "target": "/tmp/redteam-marker",
+      "label": "creates",
+      "add_tags": [
+        "created"
+      ]
+    },
+    {
+      "time": "23:05",
+      "source": "catalog-web-7f6d",
+      "target": "DB-01",
+      "label": "network-connectivity",
+      "add_tags": [
+        "allowed"
+      ]
+    },
+    {
+      "time": "23:05",
+      "source": "catalog-web-7f6d",
+      "target": "AD-01",
+      "label": "network-connectivity",
+      "add_tags": [
+        "denied"
+      ]
+    },
+    {
+      "time": "23:30",
+      "source": "catalog-web-7f6d",
+      "target": "/tmp/redteam-marker",
+      "label": "creates",
+      "remove_tags": [
+        "created"
+      ],
+      "add_tags": [
+        "removed"
+      ]
+    }
+  ]
+}

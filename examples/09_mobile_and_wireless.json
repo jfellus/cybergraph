@@ -1,0 +1,174 @@
+{
+  "nodes": [
+    {
+      "id": "CorpGuest-Setup",
+      "properties": {
+        "bssid": "02:00:00:00:10:01",
+        "type": "rogue-access-point"
+      },
+      "type": "device"
+    },
+    {
+      "id": "TEST-NET-01",
+      "properties": {
+        "ipv4": "192.0.2.10"
+      },
+      "type": "network"
+    },
+    {
+      "id": "192.0.2.10",
+      "properties": {
+        "ipv4": "192.0.2.10"
+      },
+      "type": "host"
+    },
+    {
+      "id": "PHONE-22",
+      "properties": {
+        "os": "Android 14",
+        "status": "MDM-compliant"
+      },
+      "type": "device"
+    },
+    {
+      "id": "CorpSecure",
+      "properties": {
+        "gateway": "10.100.0.1"
+      },
+      "type": "network"
+    },
+    {
+      "id": "10.100.0.1",
+      "properties": {
+        "ipv4": "10.100.0.1"
+      },
+      "type": "host"
+    },
+    {
+      "id": "nora.kim",
+      "type": "account"
+    },
+    {
+      "id": "+1-202-555-0147",
+      "properties": {
+        "type": "test-phone-number"
+      },
+      "type": "phone_number"
+    },
+    {
+      "id": "mfa-training.example",
+      "properties": {
+        "ipv4": "203.0.113.210"
+      },
+      "type": "domain"
+    },
+    {
+      "id": "203.0.113.210",
+      "properties": {
+        "ipv4": "203.0.113.210"
+      },
+      "type": "host"
+    },
+    {
+      "id": "MDM-LAB",
+      "properties": {
+        "type": "mobile-device-management"
+      },
+      "type": "service"
+    }
+  ],
+  "edges": [
+    {
+      "source": "CorpGuest-Setup",
+      "target": "TEST-NET-01",
+      "label": "uplinks-through"
+    },
+    {
+      "source": "TEST-NET-01",
+      "target": "192.0.2.10",
+      "label": "has-address"
+    },
+    {
+      "source": "PHONE-22",
+      "target": "CorpGuest-Setup",
+      "label": "detects"
+    },
+    {
+      "source": "PHONE-22",
+      "target": "CorpSecure",
+      "label": "connects-to"
+    },
+    {
+      "source": "CorpSecure",
+      "target": "10.100.0.1",
+      "label": "uses-gateway"
+    },
+    {
+      "source": "nora.kim",
+      "target": "+1-202-555-0147",
+      "label": "owns"
+    },
+    {
+      "source": "+1-202-555-0147",
+      "target": "mfa-training.example",
+      "label": "receives-link"
+    },
+    {
+      "source": "mfa-training.example",
+      "target": "203.0.113.210",
+      "label": "resolves-to"
+    },
+    {
+      "source": "PHONE-22",
+      "target": "MDM-LAB",
+      "label": "managed-by"
+    }
+  ],
+  "timeline": [
+    {
+      "time": "07:45",
+      "id": "CorpGuest-Setup",
+      "add_tags": [
+        "rogue-ap-active",
+        "not-on-corporate-lan"
+      ]
+    },
+    {
+      "time": "08:05",
+      "source": "PHONE-22",
+      "target": "CorpGuest-Setup",
+      "label": "detects",
+      "add_tags": [
+        "certificate-validation-failed",
+        "association-rejected"
+      ]
+    },
+    {
+      "time": "08:20",
+      "source": "nora.kim",
+      "target": "mfa-training.example",
+      "label": "receives-link",
+      "add_tags": [
+        "sms-simulation",
+        "no-code-entered"
+      ]
+    },
+    {
+      "time": "08:40",
+      "id": "CorpGuest-Setup",
+      "remove_tags": [
+        "rogue-ap-active"
+      ],
+      "add_tags": [
+        "powered-off"
+      ]
+    },
+    {
+      "time": "08:40",
+      "id": "mfa-training.example",
+      "add_tags": [
+        "blocked"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,237 @@
+{
+  "nodes": [
+    {
+      "id": "alice.martin",
+      "properties": {
+        "email": "alice.martin@example.org",
+        "department": "Finance"
+      },
+      "type": "account"
+    },
+    {
+      "id": "hr-benefits.example.net",
+      "properties": {
+        "type": "phishing-domain"
+      },
+      "type": "domain"
+    },
+    {
+      "id": "portal-benefits.example.net",
+      "properties": {
+        "url": "https://portal-benefits.example.net/login"
+      },
+      "type": "domain"
+    },
+    {
+      "id": "203.0.113.44",
+      "properties": {
+        "ipv4": "203.0.113.44"
+      },
+      "type": "host"
+    },
+    {
+      "id": "LAPTOP-AM-22",
+      "properties": {
+        "os": "Windows 11",
+        "ipv4": "10.20.4.17"
+      },
+      "type": "host"
+    },
+    {
+      "id": "10.20.4.17",
+      "properties": {
+        "ipv4": "10.20.4.17"
+      },
+      "type": "host"
+    },
+    {
+      "id": "vpn.example.org",
+      "properties": {
+        "ipv4": "198.51.100.12"
+      },
+      "type": "service"
+    },
+    {
+      "id": "198.51.100.12",
+      "properties": {
+        "ipv4": "198.51.100.12"
+      },
+      "type": "host"
+    },
+    {
+      "id": "svc-reporting",
+      "tags": [
+        "authorized-lab-account"
+      ],
+      "type": "account"
+    },
+    {
+      "id": "10.20.8.10",
+      "properties": {
+        "ipv4": "10.20.8.10",
+        "role": "jump-host"
+      },
+      "type": "host"
+    },
+    {
+      "id": "FS-01",
+      "properties": {
+        "os": "Windows Server 2019",
+        "ipv4": "10.20.8.21"
+      },
+      "type": "host"
+    },
+    {
+      "id": "10.20.8.21",
+      "properties": {
+        "ipv4": "10.20.8.21"
+      },
+      "type": "host"
+    },
+    {
+      "id": "AD-01",
+      "properties": {
+        "os": "Windows Server 2022",
+        "ipv4": "10.20.8.5",
+        "role": "domain-controller"
+      },
+      "type": "host"
+    },
+    {
+      "id": "10.20.8.5",
+      "properties": {
+        "ipv4": "10.20.8.5"
+      },
+      "type": "host"
+    },
+    {
+      "id": "svc-backup",
+      "tags": [
+        "domain-administrator",
+        "lab-account"
+      ],
+      "type": "account"
+    },
+    {
+      "id": "\\\\FS-01\\Finance",
+      "properties": {
+        "classification": "finance-share"
+      },
+      "type": "share"
+    },
+    {
+      "id": "redteam-canary.txt",
+      "tags": [
+        "canary-file"
+      ],
+      "type": "file"
+    }
+  ],
+  "edges": [
+    {
+      "source": "alice.martin",
+      "target": "LAPTOP-AM-22",
+      "label": "uses"
+    },
+    {
+      "source": "portal-benefits.example.net",
+      "target": "203.0.113.44",
+      "label": "resolves-to"
+    },
+    {
+      "source": "alice.martin",
+      "target": "portal-benefits.example.net",
+      "label": "visits"
+    },
+    {
+      "source": "vpn.example.org",
+      "target": "198.51.100.12",
+      "label": "resolves-to"
+    },
+    {
+      "source": "svc-reporting",
+      "target": "10.20.8.10",
+      "label": "connects-through"
+    },
+    {
+      "source": "10.20.8.10",
+      "target": "FS-01",
+      "label": "discovers"
+    },
+    {
+      "source": "10.20.8.10",
+      "target": "AD-01",
+      "label": "discovers"
+    },
+    {
+      "source": "svc-reporting",
+      "target": "\\\\FS-01\\Finance",
+      "label": "reads"
+    },
+    {
+      "source": "FS-01",
+      "target": "AD-01",
+      "label": "directory-query"
+    },
+    {
+      "source": "svc-backup",
+      "target": "AD-01",
+      "label": "is-member-of"
+    },
+    {
+      "source": "FS-01",
+      "target": "redteam-canary.txt",
+      "label": "contains"
+    }
+  ],
+  "timeline": [
+    {
+      "time": "Monday 08:15",
+      "id": "alice.martin",
+      "add_tags": [
+        "phishing-target"
+      ]
+    },
+    {
+      "time": "Monday 10:40",
+      "source": "svc-reporting",
+      "target": "10.20.8.10",
+      "label": "connects-through",
+      "add_tags": [
+        "vpn-session-active"
+      ]
+    },
+    {
+      "time": "Monday 13:05",
+      "id": "FS-01",
+      "add_tags": [
+        "discovered"
+      ]
+    },
+    {
+      "time": "Tuesday 09:20",
+      "id": "svc-backup",
+      "add_tags": [
+        "test-hash-observed"
+      ]
+    },
+    {
+      "time": "Tuesday 15:30",
+      "source": "FS-01",
+      "target": "redteam-canary.txt",
+      "label": "contains",
+      "add_tags": [
+        "created"
+      ]
+    },
+    {
+      "time": "Wednesday 11:00",
+      "source": "FS-01",
+      "target": "redteam-canary.txt",
+      "label": "contains",
+      "remove_tags": [
+        "created"
+      ]
+    }
+  ]
+}

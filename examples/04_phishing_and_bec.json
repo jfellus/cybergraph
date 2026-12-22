@@ -1,0 +1,147 @@
+{
+  "nodes": [
+    {
+      "id": "maria.ross@example.org",
+      "properties": {
+        "role": "finance-user"
+      },
+      "type": "account"
+    },
+    {
+      "id": "FIN-LT-09",
+      "properties": {
+        "os": "Windows 11",
+        "ipv4": "10.60.3.9"
+      },
+      "type": "host"
+    },
+    {
+      "id": "10.60.3.9",
+      "properties": {
+        "ipv4": "10.60.3.9"
+      },
+      "type": "host"
+    },
+    {
+      "id": "accounts-payable@vendor-invoice.example",
+      "properties": {
+        "sender-domain": "vendor-invoice.example"
+      },
+      "type": "account"
+    },
+    {
+      "id": "invoice-review.example",
+      "properties": {
+        "url": "https://invoice-review.example/8841"
+      },
+      "type": "domain"
+    },
+    {
+      "id": "203.0.113.88",
+      "properties": {
+        "ipv4": "203.0.113.88"
+      },
+      "type": "host"
+    },
+    {
+      "id": "david.lee@example.org",
+      "properties": {
+        "role": "finance-manager"
+      },
+      "type": "account"
+    },
+    {
+      "id": "ACCT-TRAINING-01",
+      "tags": [
+        "test-payment-destination"
+      ],
+      "type": "resource"
+    },
+    {
+      "id": "198.51.100.25",
+      "properties": {
+        "ipv4": "198.51.100.25",
+        "role": "mail-gateway"
+      },
+      "type": "host"
+    }
+  ],
+  "edges": [
+    {
+      "source": "accounts-payable@vendor-invoice.example",
+      "target": "maria.ross@example.org",
+      "label": "emails"
+    },
+    {
+      "source": "maria.ross@example.org",
+      "target": "FIN-LT-09",
+      "label": "uses"
+    },
+    {
+      "source": "FIN-LT-09",
+      "target": "invoice-review.example",
+      "label": "visits"
+    },
+    {
+      "source": "invoice-review.example",
+      "target": "203.0.113.88",
+      "label": "resolves-to"
+    },
+    {
+      "source": "david.lee@example.org",
+      "target": "ACCT-TRAINING-01",
+      "label": "requested-transfer"
+    },
+    {
+      "source": "FIN-LT-09",
+      "target": "198.51.100.25",
+      "label": "connects-to"
+    }
+  ],
+  "timeline": [
+    {
+      "time": "09:00",
+      "id": "accounts-payable@vendor-invoice.example",
+      "add_tags": [
+        "dmarc-failed",
+        "new-domain"
+      ]
+    },
+    {
+      "time": "09:07",
+      "source": "maria.ross@example.org",
+      "target": "invoice-review.example",
+      "label": "visits",
+      "add_tags": [
+        "username-entered",
+        "mfa-prompt-displayed"
+      ]
+    },
+    {
+      "time": "09:20",
+      "source": "david.lee@example.org",
+      "target": "ACCT-TRAINING-01",
+      "label": "requested-transfer",
+      "add_tags": [
+        "blocked",
+        "no-payment"
+      ]
+    },
+    {
+      "time": "10:00",
+      "id": "maria.ross@example.org",
+      "add_tags": [
+        "mailbox-rules-checked",
+        "no-forwarding-rule"
+      ]
+    },
+    {
+      "time": "11:30",
+      "id": "invoice-review.example",
+      "add_tags": [
+        "blocked",
+        "quarantined"
+      ]
+    }
+  ]
+}

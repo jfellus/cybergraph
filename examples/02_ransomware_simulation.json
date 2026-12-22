@@ -1,0 +1,174 @@
+{
+  "nodes": [
+    {
+      "id": "j.smith",
+      "tags": [
+        "test-account"
+      ],
+      "type": "account"
+    },
+    {
+      "id": "WS-044",
+      "properties": {
+        "os": "Windows 10",
+        "ipv4": "10.30.2.44"
+      },
+      "type": "host"
+    },
+    {
+      "id": "10.30.2.44",
+      "properties": {
+        "ipv4": "10.30.2.44"
+      },
+      "type": "host"
+    },
+    {
+      "id": "APP-02",
+      "properties": {
+        "os": "Windows Server 2019",
+        "ipv4": "10.30.5.12"
+      },
+      "type": "host"
+    },
+    {
+      "id": "10.30.5.12",
+      "properties": {
+        "ipv4": "10.30.5.12"
+      },
+      "type": "host"
+    },
+    {
+      "id": "FILE-01",
+      "properties": {
+        "ipv4": "10.30.5.20"
+      },
+      "type": "resource"
+    },
+    {
+      "id": "10.30.5.20",
+      "properties": {
+        "ipv4": "10.30.5.20"
+      },
+      "type": "host"
+    },
+    {
+      "id": "BACKUP-01",
+      "properties": {
+        "ipv4": "10.30.5.30"
+      },
+      "type": "resource"
+    },
+    {
+      "id": "\\\\FILE-01\\Projects",
+      "properties": {
+        "share": "Projects"
+      },
+      "type": "share"
+    },
+    {
+      "id": "README-EXERCISE.txt",
+      "tags": [
+        "ransom-note-simulation"
+      ],
+      "type": "file"
+    },
+    {
+      "id": "Q4-planning.docm",
+      "tags": [
+        "benign-exercise-attachment"
+      ],
+      "type": "file"
+    }
+  ],
+  "edges": [
+    {
+      "source": "j.smith",
+      "target": "WS-044",
+      "label": "uses"
+    },
+    {
+      "source": "j.smith",
+      "target": "APP-02",
+      "label": "connects-to"
+    },
+    {
+      "source": "APP-02",
+      "target": "FILE-01",
+      "label": "lateral-movement"
+    },
+    {
+      "source": "FILE-01",
+      "target": "\\\\FILE-01\\Projects",
+      "label": "hosts"
+    },
+    {
+      "source": "WS-044",
+      "target": "Q4-planning.docm",
+      "label": "opens"
+    },
+    {
+      "source": "\\\\FILE-01\\Projects",
+      "target": "README-EXERCISE.txt",
+      "label": "contains"
+    },
+    {
+      "source": "FILE-01",
+      "target": "BACKUP-01",
+      "label": "backup-connectivity"
+    }
+  ],
+  "timeline": [
+    {
+      "time": "Day 1 07:30",
+      "id": "WS-044",
+      "add_tags": [
+        "initial-foothold"
+      ]
+    },
+    {
+      "time": "Day 1 09:10",
+      "source": "WS-044",
+      "target": "APP-02",
+      "label": "lateral-movement",
+      "add_tags": [
+        "successful"
+      ]
+    },
+    {
+      "time": "Day 1 11:45",
+      "id": "FILE-01",
+      "add_tags": [
+        "encryption-simulated"
+      ],
+      "set_properties": {
+        "simulated_file_count": 25
+      }
+    },
+    {
+      "time": "Day 1 11:45",
+      "source": "\\\\FILE-01\\Projects",
+      "target": "README-EXERCISE.txt",
+      "label": "contains",
+      "add_tags": [
+        "created"
+      ]
+    },
+    {
+      "time": "Day 1 13:00",
+      "id": "FILE-01",
+      "remove_tags": [
+        "encryption-simulated"
+      ],
+      "set_properties": {
+        "simulated_file_count": null
+      }
+    },
+    {
+      "time": "Day 2 08:00",
+      "id": "WS-044",
+      "add_tags": [
+        "detected"
+      ]
+    }
+  ]
+}

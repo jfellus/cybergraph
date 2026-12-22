@@ -1,0 +1,147 @@
+{
+  "nodes": [
+    {
+      "id": "contractor-17",
+      "type": "account"
+    },
+    {
+      "id": "ENG-WS-12",
+      "properties": {
+        "os": "Windows 10",
+        "ipv4": "10.80.2.12"
+      },
+      "type": "host"
+    },
+    {
+      "id": "10.80.2.12",
+      "properties": {
+        "ipv4": "10.80.2.12"
+      },
+      "type": "host"
+    },
+    {
+      "id": "ENG-NAS",
+      "properties": {
+        "ipv4": "10.80.2.40"
+      },
+      "type": "resource"
+    },
+    {
+      "id": "10.80.2.40",
+      "properties": {
+        "ipv4": "10.80.2.40"
+      },
+      "type": "host"
+    },
+    {
+      "id": "\\\\ENG-NAS\\Designs",
+      "properties": {
+        "classification": "restricted"
+      },
+      "type": "share"
+    },
+    {
+      "id": "prototype-2026",
+      "tags": [
+        "restricted"
+      ],
+      "type": "resource"
+    },
+    {
+      "id": "USB-TRAIN-04",
+      "properties": {
+        "type": "USB-device"
+      },
+      "type": "device"
+    },
+    {
+      "id": "fileshare-training.example",
+      "properties": {
+        "ipv4": "198.51.100.60"
+      },
+      "type": "domain"
+    },
+    {
+      "id": "198.51.100.60",
+      "properties": {
+        "ipv4": "198.51.100.60"
+      },
+      "type": "host"
+    }
+  ],
+  "edges": [
+    {
+      "source": "contractor-17",
+      "target": "ENG-WS-12",
+      "label": "uses"
+    },
+    {
+      "source": "ENG-WS-12",
+      "target": "\\\\ENG-NAS\\Designs",
+      "label": "accesses"
+    },
+    {
+      "source": "\\\\ENG-NAS\\Designs",
+      "target": "prototype-2026",
+      "label": "contains"
+    },
+    {
+      "source": "ENG-WS-12",
+      "target": "USB-TRAIN-04",
+      "label": "connects-to"
+    },
+    {
+      "source": "ENG-WS-12",
+      "target": "fileshare-training.example",
+      "label": "visits"
+    },
+    {
+      "source": "fileshare-training.example",
+      "target": "198.51.100.60",
+      "label": "resolves-to"
+    }
+  ],
+  "timeline": [
+    {
+      "time": "Friday 08:10",
+      "id": "contractor-17",
+      "add_tags": [
+        "login-observed"
+      ]
+    },
+    {
+      "time": "Friday 08:19",
+      "source": "ENG-WS-12",
+      "target": "prototype-2026",
+      "label": "accesses",
+      "add_tags": [
+        "read-denied"
+      ]
+    },
+    {
+      "time": "Friday 08:25",
+      "source": "ENG-WS-12",
+      "target": "USB-TRAIN-04",
+      "label": "connects-to",
+      "add_tags": [
+        "write-blocked"
+      ]
+    },
+    {
+      "time": "Friday 08:31",
+      "source": "ENG-WS-12",
+      "target": "fileshare-training.example",
+      "label": "visits",
+      "add_tags": [
+        "upload-disabled"
+      ]
+    },
+    {
+      "time": "Friday 09:00",
+      "id": "contractor-17",
+      "add_tags": [
+        "suspended"
+      ]
+    }
+  ]
+}
